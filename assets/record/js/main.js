@@ -1,7 +1,7 @@
 /* The Record - all of the site's JavaScript.
  *
  * Four jobs, all progressive enhancement:
- *   1. Theme toggle between Paper (light) and Press (dark).
+ *   1. Theme toggle cycling Paper (light), Press (dark) and Classic.
  *   2. Tap-to-reveal on the portrait, because touch devices have no hover.
  *   3. Marking the current section in the contents strip while scrolling.
  *   4. Folder links resolving to index.html when a page is opened from disk.
@@ -24,27 +24,38 @@
       window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
+  /* Three looks over the same pages: Paper (light), Press (dark) and
+     Classic, the original blue-and-white design. Paper and Press follow the
+     OS until the visitor chooses; Classic is only ever an explicit choice. */
+  var THEMES = ['light', 'dark', 'classic'];
+  var NAMES = { light: 'Paper', dark: 'Press', classic: 'Classic' };
+  var DESCRIPTIONS = { light: 'Paper (light)', dark: 'Press (dark)', classic: 'Classic' };
+
   function currentTheme() {
-    return root.dataset.theme || (systemPrefersDark() ? 'dark' : 'light');
+    var stored = root.dataset.theme;
+    if (THEMES.indexOf(stored) >= 0) return stored;
+    return systemPrefersDark() ? 'dark' : 'light';
+  }
+
+  function nextTheme(theme) {
+    return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   }
 
   function paint(theme) {
     var label = toggle.querySelector('[data-theme-label]');
-    var isDark = theme === 'dark';
-    if (label) label.textContent = isDark ? 'Press' : 'Paper';
-    toggle.setAttribute('aria-pressed', String(isDark));
-    toggle.setAttribute(
-      'aria-label',
-      'Theme: ' + (isDark ? 'Press (dark)' : 'Paper (light)') +
-      '. Switch to ' + (isDark ? 'Paper' : 'Press') + '.'
-    );
+    var next = nextTheme(theme);
+    if (label) label.textContent = NAMES[theme];
+    toggle.removeAttribute('aria-pressed');
+    toggle.dataset.currentTheme = theme;
+    toggle.setAttribute('aria-label', 'Theme: ' + DESCRIPTIONS[theme] + '. Switch to ' + NAMES[next] + '.');
+    toggle.title = 'Switch to ' + NAMES[next];
   }
 
   if (toggle) {
     paint(currentTheme());
 
     toggle.addEventListener('click', function () {
-      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      var next = nextTheme(currentTheme());
       root.dataset.theme = next;
       paint(next);
       try {

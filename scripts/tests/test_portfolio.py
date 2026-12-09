@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build_blog
 import build_portfolio as portfolio
 import portfolio_explore as explore
+import check as site_check
+import portfolio_sketches
 
 
 class Links(HTMLParser):
@@ -54,40 +56,55 @@ class PortfolioTests(unittest.TestCase):
                 self.assertNotIn(route, self.pages)
         self.assertEqual(self.pages['work/index.html'].count('data-category='), len(self.data['projects']))
 
-    def test_classic_keeps_current_evidence_and_every_project(self):
+    def test_classic_url_selects_the_classic_theme_and_returns_home(self):
         page = self.pages['classic/index.html']
-        self.assertIn('../css/styles.css', page)
-        self.assertNotIn('assets/record/css', page)
-        self.assertIn(portfolio.relative(self.data['bio_html'], '../'), page)
-        self.assertIn(portfolio.relative(self.data['record_html'], '../'), page)
-        self.assertIn(portfolio.relative(self.data['credentials_html'], '../'), page)
-        for project in self.data['projects']:
-            with self.subTest(project=project['slug']):
-                self.assertIn(f'id="project-{project["slug"]}"', page)
-                for text in project.get('facets', {}).values():
-                    self.assertIn(portfolio.relative(text, '../'), page)
-                if project.get('facets'):
-                    self.assertIn(f'../work/{project["slug"]}/', Links(page).hrefs)
-                else:
-                    self.assertNotIn(f'../work/{project["slug"]}/', Links(page).hrefs)
+        self.assertIn("localStorage.setItem('the-record-theme','classic')", page)
+        self.assertIn('<meta http-equiv="refresh" content="0; url=../">', page)
+        self.assertIn('<meta name="robots" content="noindex, follow">', page)
+        self.assertIn(f'<link rel="canonical" href="{portfolio.SITE}/">', page)
+        self.assertEqual(Links(page).hrefs, ['../'])
+        self.assertNotIn('bootstrap', page.lower())
 
-    def test_classic_lists_all_published_writing_and_library_entries(self):
-        links = Links(self.pages['classic/index.html']).hrefs
-        posts = json.loads((portfolio.ROOT / 'blog/search.json').read_text())
-        for post in posts:
-            self.assertIn('..' + post['url'], links)
-        for item in self.data['books'] + self.data['films'] + self.data['essays']:
-            self.assertIn(item['url'], links)
-        self.assertIn('../', links)
-        self.assertIn('../blog/', links)
+    def test_classic_redirect_forwards_old_anchors_to_existing_routes(self):
+        for anchor, target in portfolio.CLASSIC_ROUTES.items():
+            with self.subTest(anchor=anchor):
+                route = target.split('#')[0]
+                if route and route != 'blog/':
+                    self.assertIn(route + 'index.html', self.pages)
+                fragment = target.partition('#')[2]
+                if fragment:
+                    page = self.pages[(route or '') + 'index.html']
+                    self.assertIn(f'id="{fragment}"', page)
 
-    def test_classic_updates_when_content_records_change(self):
-        data = copy.deepcopy(self.data)
-        data['projects'][0]['facets']['Evidence'] = 'A new measured result, under stated conditions.'
-        data['books'].append(dict(data['books'][0], url='https://example.com/new-book'))
-        page = portfolio.build(data)['classic/index.html']
-        self.assertIn('A new measured result, under stated conditions.', page)
-        self.assertIn('https://example.com/new-book', Links(page).hrefs)
+    def test_classic_stylesheet_cannot_leak_into_paper_or_press(self):
+        self.assertEqual(site_check.classic_scope_problems(), [])
+        leaky = ":root[data-theme='classic'] .a, .b { border-radius: 4px; }\n@media (x) { .c { color: red; } }"
+        problems = site_check.classic_scope_problems(leaky)
+        self.assertEqual(len(problems), 2)
+        self.assertIn("'.b'", problems[0])
+
+    def test_every_case_study_has_a_decorative_sketch_and_no_orphans(self):
+        cases = {p['slug'] for p in self.data['projects'] if p.get('facets') and p.get('metric')}
+        self.assertEqual(set(portfolio_sketches.SKETCHES), cases)
+        work = self.pages['work/index.html']
+        for slug in cases:
+            with self.subTest(slug=slug):
+                self.assertIn(f'<svg class="sketch sketch--{slug}"', work)
+        self.assertEqual(work.count('aria-hidden="true" focusable="false"'), len(cases))
+
+    def test_headline_figures_keep_their_published_text_without_javascript(self):
+        page = self.pages['index.html']
+        self.assertIn('<strong><span data-count-from="0">783</span> <small>ms</small></strong>', page)
+        self.assertIn('0.925 → ~<span data-count-from="0.925">0.15</span>', page)
+        self.assertIn('157.6 → <span data-count-from="157.6">32.6</span>', page)
+
+    def test_every_portfolio_page_offers_the_classic_stylesheet(self):
+        for rel, page in self.pages.items():
+            if rel == 'classic/index.html':
+                continue
+            with self.subTest(page=rel):
+                self.assertIn('assets/record/css/classic.css"', page)
+                self.assertIn('id="theme-toggle"', page)
 
     def test_homepage_build_refreshes_writing_from_the_search_index(self):
         records = [{"title": "A's post", "slug": "a", "url": "/blog/a/", "summary": "TL;DR Short.",
@@ -155,8 +172,9 @@ class PortfolioTests(unittest.TestCase):
         extra = dict(data['projects'][-1], slug='another-tool', title='Another tool')
         data['projects'].append(extra)
         pages = portfolio.build(data)
-        self.assertIn('10 projects', pages['work/index.html'])
-        self.assertIn('All 10 projects', pages['index.html'])
+        count = len(data['projects'])
+        self.assertIn(f'{count} projects', pages['work/index.html'])
+        self.assertIn(f'All {count} projects', pages['index.html'])
         self.assertIn('data-project="another-tool"', pages['index.html'])
         self.assertIn('viewBox="0 0 600 544"', pages['index.html'])
         data['projects'] = [p for p in data['projects'] if p['slug'] != 'nand2tetris']
@@ -239,7 +257,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn(f'https://{host}', library)
         for rel, page in self.pages.items():
             if rel == 'classic/index.html':
-                # The retained Bootstrap page has no CSP; it still uses only local images.
+                # The Classic redirect has no CSP and no images.
                 self.assertNotRegex(page, r'<img\b[^>]+src="https?://')
             elif rel != 'library/index.html':
                 self.assertIn("img-src 'self';", page, rel)

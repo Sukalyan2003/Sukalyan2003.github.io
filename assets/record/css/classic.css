@@ -1,0 +1,467 @@
+/* Classic: the original blue-and-white portfolio design, as a third theme.
+ *
+ * Paper and Press follow design.md (no radius, no shadows). Classic is the
+ * site's earlier Bootstrap look and keeps its rounded cards and soft shadows,
+ * so it lives in its own file. Every rule here must be scoped under
+ * :root[data-theme='classic']; scripts/check.py enforces that, so nothing in
+ * this file can leak into Paper or Press.
+ */
+:root[data-theme='classic'] {
+  color-scheme: light;
+  --paper: #ffffff;
+  --paper-deep: #f8f9fa;
+  --paper-edge: #f8f9fa;
+  --ink: #1b2733;
+  --ink-muted: #5a6672;
+  --ink-faint: #8a96a3;
+  --rule: #dee2e6;
+  --rule-strong: #343a40;
+  --signal: #0077b6;
+  --signal-hover: #005b8c;
+  --signal-wash: #e7f3fa;
+  --classic-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --serif: var(--classic-sans);
+  --display: var(--classic-sans);
+  --mono: var(--classic-sans);
+  --classic-card-shadow: 0 10px 30px rgba(15, 34, 54, 0.06);
+  --classic-card-shadow-hover: 0 20px 44px rgba(15, 34, 54, 0.11);
+}
+
+:root[data-theme='classic'] body {
+  font-variant-numeric: normal;
+  -webkit-font-smoothing: auto;
+}
+
+:root[data-theme='classic'] a {
+  color: var(--signal);
+  text-decoration: none;
+}
+
+:root[data-theme='classic'] a:hover {
+  color: var(--signal-hover);
+  text-decoration: underline;
+}
+
+:root[data-theme='classic'] h1,
+:root[data-theme='classic'] h2,
+:root[data-theme='classic'] h3,
+:root[data-theme='classic'] h4 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme='classic'] .eyebrow,
+:root[data-theme='classic'] .label,
+:root[data-theme='classic'] .dateline,
+:root[data-theme='classic'] .edition {
+  letter-spacing: 0.04em;
+}
+
+/* Navigation: the dark Bootstrap bar. */
+:root[data-theme='classic'] .site-nav {
+  background: #343a40;
+  border-bottom: 0;
+}
+
+:root[data-theme='classic'] .site-brand,
+:root[data-theme='classic'] .site-brand:hover {
+  color: #fff;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+:root[data-theme='classic'] .site-brand__dot {
+  color: #48b6f0;
+}
+
+:root[data-theme='classic'] .site-nav ul a {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+:root[data-theme='classic'] .site-nav ul a:hover,
+:root[data-theme='classic'] .site-nav a[aria-current] {
+  color: #fff;
+  text-decoration: none;
+}
+
+:root[data-theme='classic'] .site-nav .theme-toggle,
+:root[data-theme='classic'] .site-nav .find-toggle {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 0.25rem;
+  color: #fff;
+}
+
+:root[data-theme='classic'] .site-nav .theme-toggle:hover,
+:root[data-theme='classic'] .site-nav .find-toggle:hover {
+  border-color: #fff;
+}
+
+:root[data-theme='classic'] .find-toggle kbd {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+:root[data-theme='classic'] .theme-toggle__on {
+  color: inherit;
+}
+
+/* Front page: gradient hero, round colour portrait, blue role line. */
+:root[data-theme='classic'] .front-masthead {
+  /* Full-bleed gradient behind the centred sheet, without widening the page. */
+  border-image: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) fill 0 / / 0 100vmax;
+}
+
+:root[data-theme='classic'] .edition {
+  border-bottom-color: var(--rule);
+}
+
+:root[data-theme='classic'] .masthead__name {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: none;
+}
+
+:root[data-theme='classic'] .front-masthead .masthead__name {
+  font-size: clamp(2.4rem, 7vw, 5.4rem);
+}
+
+:root[data-theme='classic'] .front-role {
+  color: var(--signal);
+  font-weight: 700;
+}
+
+:root[data-theme='classic'] .portrait {
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+:root[data-theme='classic'] .portrait .portrait__colour,
+:root[data-theme='classic'] .portrait[role='button'] .portrait__colour {
+  opacity: 1;
+}
+
+:root[data-theme='classic'] .masthead-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  border-top: 0;
+  border-bottom: 0;
+  font-size: 0.85rem;
+}
+
+:root[data-theme='classic'] .masthead-caption > span:first-child {
+  flex: 1 1 24rem;
+}
+
+:root[data-theme='classic'] .masthead-links {
+  flex-shrink: 1;
+  gap: 8px;
+  margin-top: 0;
+}
+
+:root[data-theme='classic'] .masthead-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: var(--signal);
+  border-radius: 0.25rem;
+  color: #fff;
+  padding: 0.35rem 0.75rem;
+}
+
+:root[data-theme='classic'] .masthead-links a:hover {
+  background: var(--signal-hover);
+  text-decoration: none;
+}
+
+@media (max-width: 440px) {
+  :root[data-theme='classic'] .masthead-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+
+/* Section heads: centred, bold, with the short blue underline. */
+:root[data-theme='classic'] .section__head {
+  border-bottom: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+:root[data-theme='classic'] .section__numeral {
+  display: none;
+}
+
+:root[data-theme='classic'] .section__title {
+  margin: 0;
+}
+
+:root[data-theme='classic'] .section__title::after {
+  background: linear-gradient(90deg, #007bff, #00d4ff);
+  border-radius: 2px;
+  content: '';
+  display: block;
+  height: 3px;
+  margin: 0.5rem auto 0;
+  width: 60px;
+}
+
+:root[data-theme='classic'] .section__note {
+  margin: 0;
+  text-align: center;
+}
+
+:root[data-theme='classic'] .page-heading {
+  border-bottom: 0;
+}
+
+/* Cards: the white, rounded, softly lifted panels. */
+:root[data-theme='classic'] .work-entry,
+:root[data-theme='classic'] .proof-strip > a,
+:root[data-theme='classic'] .cred,
+:root[data-theme='classic'] .dispatch,
+:root[data-theme='classic'] .reading-pair article,
+:root[data-theme='classic'] .explainer,
+:root[data-theme='classic'] .film-ticket,
+:root[data-theme='classic'] .book-card {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--classic-card-shadow);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme='classic'] .work-entry,
+:root[data-theme='classic'] .work-entry--featured {
+  margin-bottom: 1.5rem;
+  padding: 1.75rem 1.5rem;
+}
+
+:root[data-theme='classic'] .work-entry:hover,
+:root[data-theme='classic'] .proof-strip > a:hover,
+:root[data-theme='classic'] .reading-pair article:hover {
+  box-shadow: var(--classic-card-shadow-hover);
+  transform: translateY(-4px);
+}
+
+:root[data-theme='classic'] .proof-strip {
+  border: 0;
+  gap: 1.5rem;
+}
+
+:root[data-theme='classic'] .proof-strip > a,
+:root[data-theme='classic'] .proof-strip > a:first-child,
+:root[data-theme='classic'] .proof-strip > a:last-child {
+  border: 1px solid var(--rule);
+  padding: 1.5rem;
+}
+
+:root[data-theme='classic'] .proof-strip > a:hover {
+  background: #fff;
+}
+
+:root[data-theme='classic'] .reading-pair article,
+:root[data-theme='classic'] .reading-pair article + article {
+  border-left: 1px solid var(--rule);
+  padding: 1.5rem;
+}
+
+:root[data-theme='classic'] .dispatch {
+  margin-bottom: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+
+:root[data-theme='classic'] .cred {
+  padding: 1.5rem;
+}
+
+:root[data-theme='classic'] .explainer {
+  background: #f8f9fa;
+  border-top: 1px solid var(--rule);
+}
+
+:root[data-theme='classic'] .film-ticket {
+  border-top: 5px solid var(--signal);
+  overflow: hidden;
+}
+
+:root[data-theme='classic'] .book-card {
+  overflow: hidden;
+  padding-bottom: 1rem;
+}
+
+:root[data-theme='classic'] .book-card h4,
+:root[data-theme='classic'] .book-card p {
+  padding: 0 1rem;
+}
+
+:root[data-theme='classic'] .book-cover {
+  border-bottom: 0;
+}
+
+/* Pills and buttons. */
+:root[data-theme='classic'] .tag {
+  background: #eef4f8;
+  border: 0;
+  border-radius: 999px;
+  color: #41576b;
+  padding: 0.22rem 0.6rem;
+  text-transform: lowercase;
+}
+
+:root[data-theme='classic'] .work-entry__meta span:first-child {
+  background: #e7f1ff;
+  border-radius: 999px;
+  color: #0056b3;
+  font-weight: 700;
+  padding: 0.1rem 0.6rem;
+}
+
+:root[data-theme='classic'] .work-entry__proof .proof-value,
+:root[data-theme='classic'] .proof-strip strong {
+  color: #11723a;
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme='classic'] .work-filters button,
+:root[data-theme='classic'] .quiet-button,
+:root[data-theme='classic'] .theme-toggle,
+:root[data-theme='classic'] .figure-dialog button,
+:root[data-theme='classic'] .rank-up,
+:root[data-theme='classic'] .film-options select {
+  border: 1px solid #343a40;
+  border-radius: 0.25rem;
+  color: #343a40;
+}
+
+:root[data-theme='classic'] .work-filters button[aria-pressed='true'] {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #fff;
+}
+
+:root[data-theme='classic'] .text-link {
+  font-weight: 600;
+}
+
+:root[data-theme='classic'] .find-dialog,
+:root[data-theme='classic'] .print-dialog,
+:root[data-theme='classic'] .figure-dialog {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 34, 54, 0.25);
+}
+
+:root[data-theme='classic'] .find-dialog input[type='search'] {
+  border-radius: 0.25rem;
+}
+
+:root[data-theme='classic'] .retriever-list li {
+  border-radius: 8px;
+}
+
+:root[data-theme='classic'] .site-footer {
+  border-top: 1px solid var(--rule);
+}
+
+/* Blog masthead: lighter type in place of the newspaper nameplate. */
+:root[data-theme='classic'] .masthead {
+  border-bottom: 1px solid var(--rule);
+}
+
+:root[data-theme='classic'] .masthead__rule {
+  background: linear-gradient(90deg, #007bff, #00d4ff);
+  border-radius: 2px;
+  height: 3px;
+  width: 60px;
+}
+
+@media (max-width: 640px) {
+  :root[data-theme='classic'] .work-entry,
+  :root[data-theme='classic'] .work-entry--featured {
+    padding: 1.25rem 1rem;
+  }
+
+  :root[data-theme='classic'] .proof-strip {
+    gap: 1rem;
+  }
+
+  :root[data-theme='classic'] .proof-strip > a,
+  :root[data-theme='classic'] .proof-strip > a:first-child,
+  :root[data-theme='classic'] .proof-strip > a:last-child {
+    border: 1px solid var(--rule);
+    padding: 1.25rem;
+  }
+
+  :root[data-theme='classic'] .reading-pair article + article {
+    border-top: 1px solid var(--rule);
+    padding: 1.5rem;
+  }
+
+  :root[data-theme='classic'] .site-nav ul a {
+    font-size: 0.72rem;
+  }
+
+  :root[data-theme='classic'] .work-entry .diagram {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='classic'] .work-entry,
+  :root[data-theme='classic'] .proof-strip > a,
+  :root[data-theme='classic'] .reading-pair article {
+    transition: none;
+  }
+
+  :root[data-theme='classic'] .work-entry:hover,
+  :root[data-theme='classic'] .proof-strip > a:hover,
+  :root[data-theme='classic'] .reading-pair article:hover {
+    transform: none;
+  }
+}
+
+/* System sans runs wider and heavier than the serif display faces, so
+   Classic sets headings a step smaller and labels a step larger. */
+:root[data-theme='classic'] .page-heading h1 {
+  font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+:root[data-theme='classic'] .work-entry--featured h3 {
+  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+}
+
+:root[data-theme='classic'] .work-entry h3 {
+  font-size: 1.4rem;
+}
+
+:root[data-theme='classic'] .work-entry h3 a,
+:root[data-theme='classic'] .reading-pair h3 a,
+:root[data-theme='classic'] .dispatch h3 a,
+:root[data-theme='classic'] .next-case > a {
+  color: var(--ink);
+}
+
+:root[data-theme='classic'] .work-entry h3 a:hover,
+:root[data-theme='classic'] .reading-pair h3 a:hover,
+:root[data-theme='classic'] .dispatch h3 a:hover {
+  color: var(--signal);
+}
+
+:root[data-theme='classic'] .work-entry__meta,
+:root[data-theme='classic'] .work-entry__proof > span:last-child,
+:root[data-theme='classic'] .proof-strip a > span:last-child,
+:root[data-theme='classic'] .eyebrow {
+  font-size: 0.72rem;
+}

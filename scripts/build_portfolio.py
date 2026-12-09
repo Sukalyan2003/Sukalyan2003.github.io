@@ -15,7 +15,7 @@ from pathlib import Path
 
 from blog_lib import summarize
 import portfolio_explore as explore
-import build_classic
+from portfolio_sketches import sketch
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "content" / "portfolio.json"
@@ -82,6 +82,7 @@ def head(path: str, title: str, description: str, prefix: str, graph: dict, img_
 <link rel="stylesheet" href="{prefix}assets/record/fonts/fonts.css">
 <link rel="stylesheet" href="{prefix}assets/record/css/styles.css">
 <link rel="stylesheet" href="{prefix}assets/record/css/portfolio.css">
+<link rel="stylesheet" href="{prefix}assets/record/css/classic.css">
 <script>{THEME_GUARD}</script>
 <link rel="icon" href="{prefix}assets/record/img/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="{prefix}assets/record/img/apple-touch-icon.png">
@@ -106,7 +107,7 @@ def nav(prefix: str, active: str) -> str:
 <a class="site-brand" href="{prefix or './'}" aria-label="Sukalyan Roy, home">SR<span class="site-brand__dot" aria-hidden="true">.</span></a>
 <ul>{items}<li><a href="{prefix}assets/Sukalyan_Roy_Public_CV.pdf" target="_blank" rel="noopener">Résumé <span aria-hidden="true">↗</span></a></li></ul>
 <button class="find-toggle quiet-button" type="button" data-open-find data-open-dialog="find-dialog" data-enhance hidden aria-label="Find a project or article" aria-haspopup="dialog">Find <kbd>/</kbd></button>
-<button class="theme-toggle" type="button" id="theme-toggle" aria-pressed="false"><span data-theme-label>Paper</span></button>
+<button class="theme-toggle" type="button" id="theme-toggle"><span data-theme-label>Paper</span></button>
 </div></nav>'''
 
 
@@ -149,7 +150,7 @@ def project_preview(p: dict, prefix: str, number: int, featured: bool = False) -
 <div class="work-entry__meta"><span>{esc(p['category'])}</span><span>{esc(p['status'])}</span></div>
 <h3>{heading}</h3><p>{esc(p['summary'])}</p>{figure}{tags(p)}
 {f'<a class="text-link" href="{href}">Read the case study <span aria-hidden="true">→</span></a>' if href else f'<p class="entry__note">{esc(p["note"])}</p>'}</div>
-{f'<aside class="work-entry__proof"><span class="proof-value">{esc(p["metric"])}</span><span>{esc(p["metric_label"])}</span></aside>' if p.get('metric') else ''}
+{f'<aside class="work-entry__proof">{sketch(slug)}<span class="proof-value">{esc(p["metric"])}</span><span>{esc(p["metric_label"])}</span></aside>' if p.get('metric') else ''}
 </article>'''
 
 
@@ -190,9 +191,9 @@ def home(data: dict, graph: dict) -> str:
 <section class="front-brief" id="brief" aria-labelledby="brief-title"><div><span class="eyebrow">The short version</span><h2 id="brief-title">Models propose.<br><em>Deterministic code decides.</em></h2></div>
 <div><p>At Avinya Neurotech, I work on EEG recordings of brain activity: storing them, processing them and sending the part a viewer needs.</p><p>My own projects use local models to search documents, draft tasks and suggest video edits. Ordinary code decides what those suggestions can do.</p><a class="text-link" href="work/">Explore the work →</a></div></section>
 <section class="proof-strip" aria-label="Evidence, with context">
-<a href="work/eeg-platform/#measurements"><span class="eyebrow">Streaming an EEG window</span><strong>783 <small>ms</small></strong><span>Median first chunk · measurement conditions →</span></a>
-<a href="work/medipredict/#measurements"><span class="eyebrow">An unavailable model input</span><strong>0.925 → ~0.15</strong><span>Reported vs quote-time R² · paper accepted at ICIDA 2026 →</span></a>
-<a href="work/eeg-platform/#measurements"><span class="eyebrow">Sleep analysis · 24 h recording</span><strong>157.6 → 32.6 <small>s</small></strong><span>Identical results, bounded memory · see the case →</span></a></section>
+<a href="work/eeg-platform/#measurements"><span class="eyebrow">Streaming an EEG window</span><strong><span data-count-from="0">783</span> <small>ms</small></strong><span>Median first chunk · measurement conditions →</span></a>
+<a href="work/medipredict/#measurements"><span class="eyebrow">An unavailable model input</span><strong>0.925 → ~<span data-count-from="0.925">0.15</span></strong><span>Reported vs quote-time R² · paper accepted at ICIDA 2026 →</span></a>
+<a href="work/eeg-platform/#measurements"><span class="eyebrow">Sleep analysis · 24 h recording</span><strong>157.6 → <span data-count-from="157.6">32.6</span> <small>s</small></strong><span>Identical results, bounded memory · see the case →</span></a></section>
 <section class="section front-work" id="work" aria-labelledby="selected-title">{section_head('01', 'Selected work', 'Production backend, ML audit and retrieval', 'selected-title')}
 {''.join(project_preview(by_slug[slug], '', i + 1, True) for i, slug in enumerate(FEATURED))}
 <div class="section-end"><a class="text-link" href="work/">All {len(data['projects'])} projects →</a></div></section>
@@ -227,6 +228,17 @@ def demo(slug: str) -> str:
 <svg viewBox="0 0 600 150" role="img" aria-labelledby="window-title window-desc"><title id="window-title">Synthetic trace with a movable read window</title><desc id="window-desc">A synthetic signal across sixty seconds. The initial window covers eight to twenty-four seconds.</desc><rect class="window-selection" data-window-region x="80" y="14" width="160" height="110"/><polyline class="signal-trace" points="{points}"/><text class="dg-n" x="0" y="145">0 s</text><text class="dg-n" x="565" y="145">60 s</text></svg>
 <div data-enhance hidden><label for="window-start">Window start <output id="window-value" for="window-start">8–24 s</output></label><input id="window-start" type="range" min="0" max="44" value="8" step="1" aria-describedby="window-note"><button class="quiet-button" data-reset type="button">Reset window</button></div>
 <p class="explainer-note" id="window-note">Illustration only, not a clinical trace or a performance test. The timing figures above were measured separately.</p></div>'''
+    if slug == 'eeg-benchmark':
+        # Computed live in the browser on a synthetic signal; not benchmark data.
+        return '''<div class="explainer" data-demo="seam"><span class="eyebrow">Try the seam · computed on a synthetic signal</span><h3>Give each window some real context.</h3><p>An eight-second synthetic signal is split into two four-second windows. Each window is high-pass filtered forwards and backwards (zero phase), as the whole recording would be, then the two are joined. Without context, each filter starts cold at the join and the result jumps. Add real signal on either side of each window and the windows agree with the whole recording again.</p>
+<div data-enhance hidden><svg viewBox="0 0 600 210" role="img" aria-labelledby="seam-title seam-desc"><title id="seam-title">Windowed filtering compared with filtering the whole signal</title><desc id="seam-desc" data-seam-desc>Comparison of the two results and their difference.</desc>
+<rect class="seam-context" data-seam-context x="300" y="20" width="0" height="182"/><text class="dg-n" x="0" y="12">Whole signal (line) and two joined windows (red)</text><polyline class="signal-trace" data-seam-full points=""/><polyline class="seam-windowed" data-seam-windowed points=""/>
+<path class="dg-dash" d="M300 18 V200"/>
+<text class="dg-n" x="0" y="142">Difference, same scale</text><path class="seam-zero" d="M0 175 H600"/><polyline class="seam-error" data-seam-error points=""/>
+<text class="dg-n" x="0" y="208">0 s</text><text class="dg-n" x="296" y="208">4 s join</text><text class="dg-n" x="575" y="208">8 s</text></svg>
+<label for="seam-context">Real context on each side <output id="seam-context-value" for="seam-context">0 s</output></label><input id="seam-context" type="range" min="0" max="2" value="0" step="0.25">
+<div class="ablation-readout"><span>Largest difference at the join, as a share of the signal's range</span><output data-seam-readout aria-live="polite">–</output></div></div>
+<p class="explainer-note">Illustration only: a synthetic signal and a simple second-order filter, computed in your browser. The benchmark's figures (3.80–23.53 µV without context, below 0.001 µV with two seconds) come from 53 real recordings and are reported above.</p></div>'''
     if slug == 'medipredict':
         return '''<div class="explainer" data-demo="leakage"><span class="eyebrow">Try the unavailable input · recorded comparison</span><h3>Was the input available when the quote was made?</h3><p>A field can predict the answer while still being unavailable at the time of the decision. The two values below come from the reported comparison.</p>
 <fieldset data-enhance hidden><legend>Inputs in the comparison</legend><label><input type="radio" name="features" value="honest" checked> Quote-time inputs</label><label><input type="radio" name="features" value="leaked"> Include realised annual medical cost</label></fieldset>
@@ -289,12 +301,40 @@ def library(data: dict, graph: dict) -> str:
 {explore.personal_shelves(data, '../')}</main>''' + footer('../', data)
 
 
+# The old single-page design is now the Classic theme on every page. Its URL
+# stays alive: it selects Classic and forwards old section anchors.
+CLASSIC_ROUTES = {'#about': 'about/', '#skills': 'about/', '#experience': 'about/#record',
+                  '#portfolio': 'work/', '#writing': 'blog/', '#library': 'library/',
+                  '#certifications': 'about/#credentials', '#contact': '#contact'}
+
+
+def classic_redirect() -> str:
+    routes = json.dumps(CLASSIC_ROUTES, separators=(',', ':'))
+    return f'''<!DOCTYPE html>
+{GENERATED_MARKER}
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classic theme · Sukalyan Roy</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="{SITE}/">
+<script>try{{localStorage.setItem('the-record-theme','classic')}}catch(e){{}}location.replace('../'+({routes}[location.hash]||''))</script>
+<meta http-equiv="refresh" content="0; url=../">
+</head>
+<body>
+<p>The classic design is now a theme on the main site. <a href="../">Continue to the portfolio</a>.</p>
+</body>
+</html>
+'''
+
+
 def build(data: dict) -> dict[str, str]:
     validate(data)
     graph = data['structured_data']
     detailed = [p for p in data['projects'] if p.get('facets')]
     pages = {'index.html': home(data, graph), 'work/index.html': work(data, graph), 'about/index.html': about(data, graph), 'library/index.html': library(data, graph)}
-    pages['classic/index.html'] = build_classic.render(data, json.loads((ROOT / 'blog/search.json').read_text()), ROOT)
+    pages['classic/index.html'] = classic_redirect()
     for project in detailed:
         pages[f'work/{project["slug"]}/index.html'] = case(project, detailed, graph, data)
     return pages

@@ -977,11 +977,11 @@ a.tag:focus-visible {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .diagram-plate--paper {
+  :root:not([data-theme]) .diagram-plate--paper {
     display: none;
   }
 
-  :root:not([data-theme='light']) .diagram-plate--press {
+  :root:not([data-theme]) .diagram-plate--press {
     display: block;
   }
 }

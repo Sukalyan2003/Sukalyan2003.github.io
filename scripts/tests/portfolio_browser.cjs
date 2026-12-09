@@ -116,13 +116,13 @@ async function main() {
     await sleep(80);
   };
   const key = async (key, code = key) => {
-    const windowsVirtualKeyCode = {Escape: 27, Enter: 13, ' ': 32, ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35}[key];
+    const windowsVirtualKeyCode = {Tab: 9, Escape: 27, Enter: 13, ' ': 32, ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35}[key];
     await cmd('Input.dispatchKeyEvent', {type: 'keyDown', key, code, windowsVirtualKeyCode, ...(key === 'Enter' ? {text: '\r', unmodifiedText: '\r'} : {})});
     await cmd('Input.dispatchKeyEvent', {type: 'keyUp', key, code, windowsVirtualKeyCode});
     await sleep(100);
   };
-  const shot = async name => {
-    await evaluate("window.scrollTo({top: 0, behavior: 'instant'})");
+  const shot = async (name, resetScroll = true) => {
+    if (resetScroll) await evaluate("window.scrollTo({top: 0, behavior: 'instant'})");
     await sleep(100);
     const {data} = await cmd('Page.captureScreenshot', {format: 'png'});
     fs.writeFileSync(path.join(reviewDir, name + '.png'), Buffer.from(data, 'base64'));
@@ -130,26 +130,113 @@ async function main() {
  const publishedRecords=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../blog/search.json'),'utf8'));
  const projectCount=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../content/portfolio.json'),'utf8')).projects.length;
  const results=[];const assert=(name,value)=>{results.push({name,pass:!!value});if(!value)console.log('FAIL',name);};
- const routes=['','work/','about/','library/','work/eeg-platform/','work/medipredict/','work/eeg-benchmark/','work/local-retrieval/','work/tempo/','work/nand2tetris/','classic/'];
- for(const width of [1440,768,390,320]){await viewport(width);for(const path of routes){await go(path);const a=await evaluate(`({width:innerWidth,scroll:document.documentElement.scrollWidth,badImages:[...document.images].filter(i=>i.loading!=='lazy'&&(!i.complete||!i.naturalWidth)).length,h1:document.querySelectorAll('h1').length,enhanced:[...document.querySelectorAll('[data-enhance]')].every(e=>!e.hidden)})`);assert(`${width} ${path||'home'} layout/assets`,a.scroll<=a.width&&a.badImages===0&&a.h1===1);if(a.scroll>a.width)console.log('OVERFLOW',width,path,await evaluate("[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,10).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))"));if((width===1440&&['','work/','work/eeg-platform/','library/','classic/'].includes(path))||(width===390&&['','about/','work/medipredict/','library/','classic/'].includes(path)))await shot((path||'home').replaceAll('/','-')+width);}}
- // Classic stays readable with every disclosure expanded and its mobile nav open.
+ const routes=['','work/','about/','library/','work/eeg-platform/','work/medipredict/','work/eeg-benchmark/','work/local-retrieval/','work/tempo/','work/nand2tetris/','work/this-website/'];
+ for(const width of [1440,768,390,320]){await viewport(width);for(const path of routes){await go(path);const a=await evaluate(`({width:innerWidth,scroll:document.documentElement.scrollWidth,badImages:[...document.images].filter(i=>i.loading!=='lazy'&&(!i.complete||!i.naturalWidth)).length,h1:document.querySelectorAll('h1').length,enhanced:[...document.querySelectorAll('[data-enhance]')].every(e=>!e.hidden)})`);assert(`${width} ${path||'home'} layout/assets`,a.scroll<=a.width&&a.badImages===0&&a.h1===1);if(a.scroll>a.width)console.log('OVERFLOW',width,path,await evaluate("[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,10).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))"));if((width===1440&&['','work/','work/eeg-platform/','library/'].includes(path))||(width===390&&['','about/','work/medipredict/','library/'].includes(path)))await shot((path||'home').replaceAll('/','-')+width);}}
+ // Three themes over the same pages: Paper -> Press -> Classic -> Paper, remembered across pages.
+ await viewport(1440); await go(''); await evaluate("localStorage.removeItem('the-record-theme'); true"); await go('');
+ const themeState = () => evaluate("({theme: document.documentElement.dataset.theme || 'auto', label: document.querySelector('[data-theme-label]').textContent, nav: getComputedStyle(document.querySelector('.site-nav')).backgroundColor, font: getComputedStyle(document.body).fontFamily, pressed: document.querySelector('#theme-toggle').hasAttribute('aria-pressed')})");
+ let theme = await themeState();
+ assert('theme starts from the OS with a Paper label', theme.theme === 'auto' && theme.label === 'Paper' && !theme.pressed);
+ await click('#theme-toggle'); theme = await themeState();
+ assert('theme cycles to Press', theme.theme === 'dark' && theme.label === 'Press');
+ await click('#theme-toggle'); await go('work/'); theme = await themeState();
+ assert('Classic persists across pages', theme.theme === 'classic' && theme.label === 'Classic' && theme.nav === 'rgb(52, 58, 64)' && !/Newsreader/.test(theme.font));
+ assert('Classic toggle names the next theme', await evaluate("document.querySelector('#theme-toggle').getAttribute('aria-label') === 'Theme: Classic. Switch to Paper.'"));
  for (const width of [1440, 768, 390, 320]) {
-   await viewport(width); await go('classic/');
-   assert(`${width} classic content`, await evaluate(`document.querySelectorAll('[id^="project-"]').length === ${projectCount} && document.querySelectorAll('.writing-card').length === ${publishedRecords.length} && document.querySelector('link[rel="canonical"]').href.endsWith('/classic/')`));
-   await evaluate("document.querySelectorAll('details').forEach(d => d.open = true)");
-   assert(`${width} classic expanded content fits`, await evaluate('document.documentElement.scrollWidth <= innerWidth'));
-   if (width < 992) {
-     await click('.navbar-toggler');
-     assert(`${width} classic menu opens`, await evaluate("document.querySelector('.navbar-toggler').getAttribute('aria-expanded') === 'true'"));
-     await click('.nav-link[href="#library"]');
-     assert(`${width} classic menu closes and navigates`, await evaluate("location.hash === '#library' && document.querySelector('.navbar-toggler').getAttribute('aria-expanded') === 'false'"));
-     await evaluate("window.scrollBy(0, 1)");
-     assert(`${width} classic anchor clears fixed navigation`, await evaluate("document.querySelector('#library').getBoundingClientRect().top >= document.querySelector('.navbar').getBoundingClientRect().bottom - 2"));
+   await viewport(width);
+   await go('');
+   if (width <= 440) {
+     assert(`${width} Classic contact buttons form two even rows`, await evaluate(`(() => {
+       const [first, second, third, fourth] = [...document.querySelectorAll('.masthead-links a')].map(link => link.getBoundingClientRect());
+       return first.top === second.top && third.top === fourth.top && first.bottom < third.top &&
+         first.left === third.left && second.left === fourth.left && first.width === second.width;
+     })()`));
+   }
+   assert(`${width} Classic contact buttons fit and center their labels`, await evaluate(`(() => {
+     const caption = document.querySelector('.masthead-caption').getBoundingClientRect();
+     const copy = document.querySelector('.masthead-caption > span').getBoundingClientRect();
+     return [...document.querySelectorAll('.masthead-links a')].every(link => {
+       const button = link.getBoundingClientRect();
+       const range = document.createRange();
+       range.selectNodeContents(link);
+       const label = range.getBoundingClientRect();
+       return button.left >= caption.left && button.right <= caption.right &&
+         (button.left >= copy.right || button.top > copy.bottom) &&
+         Math.abs((button.top + button.bottom) - (label.top + label.bottom)) <= 4;
+     });
+   })()`));
+   if (width !== 1440 && width !== 390) continue;
+   await shot('classic-home-' + width);
+   for (const route of ['', 'work/eeg-benchmark/', 'library/']) {
+     if (route) await go(route);
+     assert(`${width} ${route || 'home'} Classic layout fits`, await evaluate('document.documentElement.scrollWidth <= innerWidth'));
    }
  }
+ await viewport(1440); await go('blog/');
+ assert('Classic applies to the blog', await evaluate("document.documentElement.dataset.theme === 'classic' && getComputedStyle(document.documentElement).getPropertyValue('--signal').trim() === '#0077b6'"));
+ await go(''); await click('#theme-toggle'); theme = await themeState();
+ assert('theme cycles back to Paper', theme.theme === 'light' && theme.label === 'Paper');
+ await cmd('Page.navigate', {url: new URL('classic/#portfolio', baseUrl).href}); await sleep(1500);
+ assert('old classic URL selects Classic and forwards its anchor', await evaluate("location.pathname.endsWith('/work/') && document.documentElement.dataset.theme === 'classic'"));
+ await evaluate("localStorage.removeItem('the-record-theme'); true");
+ // Phone touch targets: every control, nav link and disclosure is at least 44 x 44 CSS px.
+ for (const width of [390, 320]) {
+   await viewport(width);
+   for (const route of ['', 'work/', 'work/eeg-benchmark/', 'work/local-retrieval/', 'library/']) {
+     await go(route);
+     const small = await evaluate(`[...document.querySelectorAll('.site-nav a, .site-nav button, main button, main input, main select, main summary')].filter(e => e.offsetParent !== null && !e.closest('[hidden]')).map(e => e.matches('input[type=checkbox], input[type=radio]') && e.closest('label') ? e.closest('label') : e).map(e => { const r = e.getBoundingClientRect(); return {t: (e.textContent || e.id).trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height)}; }).filter(o => o.w < 44 || o.h < 44)`);
+     assert(`${width} ${route || 'home'} touch targets ≥ 44px`, small.length === 0);
+     if (small.length) console.log('SMALL', width, route, JSON.stringify(small));
+   }
+ }
+ // Sketches play on hover; headline figures settle on their exact published text.
+ const scrollToSketch = () => evaluate("document.querySelector('#project-eeg-platform').scrollIntoView({block: 'center', behavior: 'instant'})");
+ const sketchProgress = () => evaluate("getComputedStyle(document.querySelector('#project-eeg-platform .sketch')).getPropertyValue('--sketch').trim()");
+ await viewport(1440); await go('work/');
+ await cmd('Input.dispatchMouseEvent', {type: 'mouseMoved', x: 720, y: 500});
+ await scrollToSketch(); await sleep(1100);
+ assert('scrolling a sketch under a stationary pointer keeps it still',
+   await evaluate("!!document.elementFromPoint(720, 500).closest('#project-eeg-platform')") && await sketchProgress() === '0');
+ const sketchPoint = await evaluate("(() => { const r = document.querySelector('#project-eeg-platform .sketch').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()");
+ await cmd('Input.dispatchMouseEvent', {type: 'mouseMoved', ...sketchPoint}); await sleep(1100);
+ assert('moving the pointer over a project plays its sketch', await sketchProgress() === '1');
+ assert('the EEG sketch caption clears the animated blocks', await evaluate(`(() => {
+   const sketch = document.querySelector('#project-eeg-platform .sketch');
+   const label = sketch.querySelector('.sk-label').getBoundingClientRect();
+   return [...sketch.querySelectorAll('.sk-chunk')].every(chunk => label.top - chunk.getBoundingClientRect().bottom >= 5);
+ })()`));
+ await shot('eeg-sketch-hover', false);
+ assert('every case study entry has a decorative sketch', await evaluate("[...document.querySelectorAll('.work-entry__proof')].every(a => { const s = a.querySelector('svg.sketch'); return s && s.getAttribute('aria-hidden') === 'true'; })"));
+ await cmd('Input.dispatchMouseEvent', {type: 'mouseMoved', x: 5, y: 5});
+ await sleep(1100);
+ assert('sketch resets when the pointer leaves', await sketchProgress() === '0');
+ await key('Tab');
+ await evaluate("document.querySelector('#project-eeg-platform h3 a').focus()");
+ await sleep(1100);
+ assert('keyboard focus plays the project sketch', await sketchProgress() === '1');
+ await cmd('Emulation.setTouchEmulationEnabled', {enabled: true});
+ await viewport(390); await go('work/'); await scrollToSketch(); await sleep(1100);
+ assert('scrolling on a touch-only device keeps sketches still', await sketchProgress() === '0');
+ await cmd('Emulation.setTouchEmulationEnabled', {enabled: false});
+ await viewport(1440);
+ await go(''); await evaluate("document.querySelector('.proof-strip').scrollIntoView({block: 'center', behavior: 'instant'})"); await sleep(1600);
+ assert('headline figures end on their published text', await evaluate("[...document.querySelectorAll('.proof-strip strong')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()).join('|') === '783 ms|0.925 → ~0.15|157.6 → 32.6 s'"));
+ await cmd('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
+ await go(''); await evaluate("document.querySelector('.proof-strip').scrollIntoView({block: 'center', behavior: 'instant'})"); await sleep(150);
+ assert('reduced motion: figures do not count', await evaluate("[...document.querySelectorAll('[data-count-from]')].every(e => !e.style.minWidth) && document.querySelector('.proof-strip strong').textContent.trim().startsWith('783')"));
+ await go('work/');
+ assert('reduced motion: sketches do not transition', await evaluate("parseFloat(getComputedStyle(document.querySelector('.sketch')).transitionDuration) < 0.01"));
+ await cmd('Emulation.setEmulatedMedia', {features: []});
+ // Seam demo: more real context means a smaller difference at the join.
+ await go('work/eeg-benchmark/');
+ const seamAt = value => evaluate(`(() => { const i = document.querySelector('#seam-context'); i.value = '${value}'; i.dispatchEvent(new Event('input')); return document.querySelector('[data-seam-readout]').value; })()`);
+ const seam0 = await seamAt(0), seam1 = await seamAt(1), seam2 = await seamAt(2);
+ assert('seam demo shrinks with context', parseFloat(seam0) > 10 && parseFloat(seam1) < parseFloat(seam0) && seam2 === '< 0.01%');
+ await evaluate("document.querySelector('#seam-context').focus()"); await key('ArrowLeft');
+ assert('seam demo keyboard step', await evaluate("document.querySelector('#seam-context-value').value === '1.75 s'"));
  await viewport(1440);await go('work/');
- for(const [filter,n] of [['Backend & data',2],['ML & retrieval',3],['Developer tools',3],['Systems',1],['all',9]]){await click('[data-filter="'+filter+'"]');assert('filter '+filter,await evaluate(`document.querySelectorAll('.work-entry:not([hidden])').length===${n} && document.querySelector('[data-filter-count]').textContent.startsWith('${n} ')`));}
- await go('');await click('#theme-toggle');await go('about/');assert('theme persists',await evaluate("document.documentElement.dataset.theme==='dark'&&document.querySelector('#theme-toggle').getAttribute('aria-pressed')==='true'"));await shot('about-dark');await click('#theme-toggle');
+ for(const [filter,n] of [['Backend & data',2],['ML & retrieval',3],['Developer tools',4],['Systems',1],['all',10]]){await click('[data-filter="'+filter+'"]');assert('filter '+filter,await evaluate(`document.querySelectorAll('.work-entry:not([hidden])').length===${n} && document.querySelector('[data-filter-count]').textContent.startsWith('${n} ')`));}
+ await go('');await click('#theme-toggle');await go('about/');assert('theme persists',await evaluate("document.documentElement.dataset.theme==='dark'&&document.querySelector('[data-theme-label]').textContent==='Press'"));await shot('about-dark');await click('#theme-toggle');await click('#theme-toggle');
  await go('');await evaluate("document.querySelector('.portrait').focus()");await key('Enter');assert('portrait keyboard reveal',await evaluate("document.querySelector('.portrait').getAttribute('aria-pressed')==='true'"));await key(' ','Space');assert('portrait keyboard restore',await evaluate("document.querySelector('.portrait').getAttribute('aria-pressed')==='false'"));await sleep(250);assert('keyboard portrait reset changes the visible image',await evaluate("getComputedStyle(document.querySelector('.portrait__colour')).opacity==='0'"));
  await click('.latest-writing summary');assert('latest dispatch expands',await evaluate("document.querySelector('.latest-writing').open&&document.querySelectorAll('.latest-writing article').length>0"));
  await go('work/eeg-platform/');await evaluate("document.querySelector('#window-start').focus()");await key('ArrowRight');assert('window keyboard updates',await evaluate("document.querySelector('#window-value').value==='9–25 s'&&document.querySelector('[data-window-region]').getAttribute('x')==='90'"));await click('[data-demo="window"] [data-reset]');assert('window reset',await evaluate("document.querySelector('#window-value').value==='8–24 s'"));
@@ -159,7 +246,7 @@ async function main() {
  await click('.case-contents a[href="#measurements"]');await sleep(600);assert('anchor clears sticky navigation',await evaluate("document.querySelector('#measurements').getBoundingClientRect().top>=document.querySelector('.site-nav').getBoundingClientRect().bottom"));
  await go('work/medipredict/');await click('input[value="leaked"]');assert('leakage comparison',await evaluate("document.querySelector('[data-ablation-score]').value==='0.925'&&document.querySelector('[data-ablation-bar]').getAttribute('width')==='555'"));await click('input[value="honest"]');assert('quote-time comparison',await evaluate("document.querySelector('[data-ablation-score]').value==='~0.15'"));
  await viewport(390);await go('work/eeg-platform/');await click('[data-expand-figure]');assert('mobile figure modal',await evaluate("document.querySelector('dialog').open&&document.querySelector('dialog').getBoundingClientRect().right<=innerWidth"));await click('[data-close-figure]');assert('mobile close',await evaluate("!document.querySelector('dialog').open"));
- await cmd('Emulation.setScriptExecutionDisabled',{value:true});await go('work/');assert('no JS work complete',await evaluate("document.querySelectorAll('.work-entry').length===9&&document.querySelector('.work-filters').hidden"));await go('work/local-retrieval/');assert('no JS case readable',await evaluate("document.querySelector('#measurements').textContent.length>100&&document.querySelector('.fusion-results li:first-child output').value==='0.032522'&&[...document.querySelectorAll('[data-enhance]')].every(e=>e.hidden)"));await cmd('Emulation.setScriptExecutionDisabled',{value:false});
+ await cmd('Emulation.setScriptExecutionDisabled',{value:true});await go('work/');assert('no JS work complete',await evaluate("document.querySelectorAll('.work-entry').length==="+projectCount+"&&document.querySelector('.work-filters').hidden"));await go('work/local-retrieval/');assert('no JS case readable',await evaluate("document.querySelector('#measurements').textContent.length>100&&document.querySelector('.fusion-results li:first-child output').value==='0.032522'&&[...document.querySelectorAll('[data-enhance]')].every(e=>e.hidden)"));await cmd('Emulation.setScriptExecutionDisabled',{value:false});
  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});await go('');
  const touch=async selector=>{const p=await evaluate(`(async()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'center',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(150);};
  await touch('.portrait');assert('touch portrait reveal',await evaluate("document.querySelector('.portrait').getAttribute('aria-pressed')==='true'"));await touch('.portrait');assert('touch portrait restore',await evaluate("document.querySelector('.portrait').getAttribute('aria-pressed')==='false'"));await sleep(250);assert('touch portrait reset clears sticky hover',await evaluate("getComputedStyle(document.querySelector('.portrait__colour')).opacity==='0'"));
@@ -277,9 +364,6 @@ async function main() {
      assert(`${width} ${post.slug} images and diagrams load`,images);
      assert(`${width} ${post.slug} demo download`,await evaluate(`!!document.querySelector('a[href$=".zip"]')`));
    }
-   await go('classic/'); await detailShot('classic-work-'+width,'#portfolio');
-   await evaluate("document.querySelectorAll('#library details').forEach(d=>d.open=true)");
-   await detailShot('classic-library-'+width,'#library');
  }
  await go('blog/the-distance-that-knows-how-the-data-moves/');
  assert('Mahalanobis animation is served locally as MP4',await evaluate("fetch('../assets/media/the-distance-that-knows-how-the-data-moves/whitening.mp4',{method:'HEAD'}).then(r=>r.ok&&r.headers.get('content-type').includes('video/mp4'))"));

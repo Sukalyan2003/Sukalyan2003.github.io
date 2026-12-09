@@ -50,6 +50,7 @@ input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .proof-strip > a:first-child { padding-left: 0; }
 .proof-strip > a:last-child { border-right: 0; }
 .proof-strip strong { font: 500 clamp(1.35rem, 2.3vw, 2rem)/1.2 var(--mono); color: var(--signal); letter-spacing: -.05em; }
+.proof-strip [data-count-from] { font-variant-numeric: tabular-nums; }
 .proof-strip small { font-size: .65em; letter-spacing: 0; }
 .proof-strip a > span:last-child { font: 500 .62rem/1.6 var(--mono); color: var(--ink-muted); }
 .proof-strip a:hover { background: var(--paper-deep); }
@@ -446,3 +447,80 @@ body.has-modal { overflow: hidden; }
   .site-nav ul { order: 3; width: 100%; justify-content: space-between; margin: 10px 0 0; gap: 12px; }
   .site-nav ul a { display: block; padding: 7px 0; }
 }
+
+/* Project sketches. One registered number, --sketch, runs 0 -> 1 when an entry
+   receives pointer movement or keyboard focus. Every moving part derives
+   from it, so the browser redraws crisp vectors on each frame. See
+   scripts/portfolio_sketches.py. */
+@property --sketch { syntax: '<number>'; inherits: true; initial-value: 0; }
+.sketch { --sketch: 0; display: block; width: 100%; max-width: 180px; height: auto; margin-bottom: 14px; overflow: visible; transition: --sketch 950ms cubic-bezier(.45, 0, .2, 1); }
+.work-entry.is-sketch-hovered .sketch, .work-entry:has(:focus-visible) .sketch { --sketch: 1; }
+.sketch * { vector-effect: non-scaling-stroke; }
+.sketch .sk-ink { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.sketch .sk-faint { fill: none; stroke: var(--ink-faint); stroke-width: 1; }
+.sketch .sk-faint-line { fill: none; stroke: var(--ink-faint); stroke-width: 1; }
+.sketch .sk-accent { fill: none; stroke: var(--signal); stroke-width: 1.8; }
+.sketch .sk-accent-dash { fill: none; stroke: var(--signal); stroke-width: 1; stroke-dasharray: 3 3; }
+.sketch .sk-accent-text { fill: var(--signal); }
+.sketch .sk-label { fill: var(--ink-muted); font: 500 9px/1 var(--mono); letter-spacing: .02em; }
+.sketch .sk-track, .sketch .sk-cell { fill: none; stroke: var(--rule-strong); stroke-width: 1; opacity: .45; }
+.sketch .sk-draw { stroke-dasharray: 100; stroke-dashoffset: calc(100 * (1 - var(--sketch))); }
+.sketch .sk-fade-in { opacity: var(--sketch); }
+/* EEG platform: a window is requested and arrives in four chunks. */
+.sketch .sk-window { fill: var(--signal-wash); stroke: var(--signal); stroke-width: 1; stroke-dasharray: 3 3; }
+.sketch .sk-chunk { fill: var(--signal); opacity: clamp(0, calc(var(--sketch) * 5 - 1), 1); }
+.sketch .sk-chunk--1 { opacity: clamp(0, calc(var(--sketch) * 5 - 2), 1); }
+.sketch .sk-chunk--2 { opacity: clamp(0, calc(var(--sketch) * 5 - 3), 1); }
+.sketch .sk-chunk--3 { opacity: clamp(0, calc(var(--sketch) * 5 - 4), 1); }
+/* MediPredict: striking the unavailable input takes R² from 0.925 to ~0.15. */
+.sketch .sk-bar { fill: var(--ink); transform-box: fill-box; transform-origin: left center; }
+.sketch .sk-r2 { transform: scaleX(calc(1 - var(--sketch) * .838)); }
+.sketch .sk-chip { fill: none; stroke: var(--ink-faint); stroke-width: 1; }
+.sketch .sk-chip--leak { stroke: var(--signal); }
+/* EEG benchmark: real context on each side flattens the seam. */
+.sketch .sk-context { fill: var(--signal-wash); opacity: var(--sketch); }
+.sketch .sk-seam { fill: none; stroke: var(--signal); stroke-width: 1.6; transform-box: fill-box; transform-origin: center; transform: scaleY(calc(1 - var(--sketch) * .94)); }
+/* Retrieval: two rankings fuse into one list. */
+.sketch .sk-row { fill: var(--ink-faint); opacity: .7; }
+.sketch .sk-fused { fill: var(--ink); opacity: var(--sketch); }
+.sketch .sk-fused--top { fill: var(--signal); }
+/* Tempo: a drafted task is placed in the calendar by ordinary code. */
+.sketch .sk-card { transform: translate(calc(var(--sketch) * 102px), calc(var(--sketch) * 0px)); }
+.sketch .sk-card__draft { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.sketch .sk-card__fixed { fill: var(--signal); opacity: var(--sketch); }
+/* Nand2Tetris: control bits flip and the ALU produces an output. */
+.sketch .sk-knob { fill: var(--ink); }
+.sketch .sk-knob--flip { transform: translateY(calc(var(--sketch) * -22px)); fill: var(--signal); }
+.sketch .sk-out { fill: var(--signal); stroke: var(--ink); stroke-width: 1; fill-opacity: var(--sketch); }
+@media (max-width: 640px) {
+  .work-entry__proof .sketch { flex-basis: 100%; max-width: 200px; margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sketch { transition: none; }
+}
+/* Seam demo (EEG benchmark case). */
+.seam-windowed { fill: none; stroke: var(--signal); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.seam-error { fill: none; stroke: var(--signal); stroke-width: 1.6; }
+.seam-zero { stroke: var(--rule); stroke-width: 1; }
+.seam-context { fill: var(--signal-wash); }
+/* Touch targets: on phones every control is at least 44 x 44 CSS px.
+   Prose links are exempt, as in WCAG 2.5.8. Checked by portfolio_browser.cjs. */
+@media (max-width: 640px) {
+  .site-brand, .site-nav ul a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .site-nav ul { margin-top: 4px; }
+  .site-nav .find-toggle, .site-nav .theme-toggle, .work-filters button, .quiet-button, .film-options select, .rank-up, .figure-dialog button, .dialog-heading button { min-height: 44px; min-width: 44px; }
+  .preview-diagram summary, .latest-writing summary, .map-disclosure > summary { padding-top: 14px; padding-bottom: 14px; }
+  .explainer input[type='range'] { min-height: 44px; }
+  .fusion-switches label, .explainer fieldset label { display: flex; align-items: center; min-height: 44px; }
+}
+/* This website: one page fans out into its three themes. */
+.sketch .sk-page rect { stroke: var(--ink); stroke-width: 1; }
+.sketch .sk-page path { fill: none; stroke-width: 1.4; }
+.sketch .sk-page--paper rect { fill: #f4f1ea; }
+.sketch .sk-page--paper path { stroke: #17140f; }
+.sketch .sk-page--press rect { fill: #14120e; }
+.sketch .sk-page--press path { stroke: #e9e3d6; }
+.sketch .sk-page--classic rect { fill: #ffffff; }
+.sketch .sk-page--classic path { stroke: #0077b6; }
+.sketch .sk-page--press { transform: translate(calc(var(--sketch) * -52px), calc(var(--sketch) * 6px)); }
+.sketch .sk-page--classic { transform: translate(calc(var(--sketch) * 52px), calc(var(--sketch) * 6px)); }

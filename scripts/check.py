@@ -57,6 +57,32 @@ def strip_css_comments(text: str) -> str:
     return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
 
 
+CLASSIC_CSS = "assets/record/css/classic.css"
+CLASSIC_SCOPE = ":root[data-theme='classic']"
+
+
+def classic_scope_problems(css: str | None = None) -> list[str]:
+    """Classic may use radius and shadows only because every rule is scoped to it.
+
+    A selector outside the scope would leak the Classic look into Paper/Press
+    and bypass the design rules above, so any unscoped selector is a failure.
+    """
+    if css is None:
+        path = ROOT / CLASSIC_CSS
+        if not path.exists():
+            return [f"{CLASSIC_CSS}: missing"]
+        css = path.read_text(encoding="utf-8")
+    problems = []
+    for prelude in re.findall(r"([^{}]+)\{", strip_css_comments(css)):
+        prelude = prelude.strip()
+        if prelude.startswith("@"):
+            continue
+        for selector in prelude.split(","):
+            if not selector.strip().startswith(CLASSIC_SCOPE):
+                problems.append(f"{CLASSIC_CSS}: selector not scoped to Classic: '{selector.strip()[:60]}'")
+    return problems
+
+
 def check() -> list[str]:
     problems: list[str] = []
 
@@ -80,6 +106,8 @@ def check() -> list[str]:
                 problems.append(
                     f"{css_file}: grid without grid-template-columns near '{selector_hint}…'"
                 )
+
+    problems += classic_scope_problems()
 
     # ---- per-page structural checks ------------------------------------------
     for page in pages():

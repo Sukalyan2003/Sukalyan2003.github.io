@@ -67,7 +67,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme]) {
     --paper: #14120e;
     --paper-deep: #1c1915;
     --paper-edge: #100e0b;
@@ -319,11 +319,11 @@ button:focus-visible {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .portrait__plate--paper {
+  :root:not([data-theme]) .portrait__plate--paper {
     display: none;
   }
 
-  :root:not([data-theme='light']) .portrait__plate--press {
+  :root:not([data-theme]) .portrait__plate--press {
     display: block;
   }
 }

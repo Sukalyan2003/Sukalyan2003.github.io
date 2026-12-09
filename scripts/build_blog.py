@@ -693,6 +693,7 @@ class Site:
 <link rel="stylesheet" href="/assets/record/fonts/fonts.css">
 <link rel="stylesheet" href="/assets/record/css/styles.css?v=1">
 <link rel="stylesheet" href="/blog/assets/blog.css?v={self.css_v}">
+<link rel="stylesheet" href="/assets/record/css/classic.css">
 {THEME_GUARD}
 
 <link rel="icon" href="/assets/record/img/favicon.ico" sizes="any">
@@ -738,7 +739,7 @@ class Site:
       <p class="dateline">
         <span><a href="/">{esc(cfg.AUTHOR_NAME)}</a></span><span>Technical lab notebook</span><span>{count} posts</span>
       </p>
-      <button class="theme-toggle" type="button" id="theme-toggle" aria-pressed="false">
+      <button class="theme-toggle" type="button" id="theme-toggle">
         <span class="theme-toggle__on" data-theme-label>Paper</span>
       </button>
     </div>

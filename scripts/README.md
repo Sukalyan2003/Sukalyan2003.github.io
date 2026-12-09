@@ -5,7 +5,7 @@ installed in your Python environment. Node.js is used for JavaScript checks and
 for new Mermaid renders.
 
 ```sh
-python3 scripts/blog.py build     # blog, Record and Classic
+python3 scripts/blog.py build     # blog and the Record pages
 python3 scripts/blog.py test      # unit tests and JavaScript syntax
 python3 scripts/blog.py check     # freshness, HTML, design and local links
 python3 scripts/blog.py preview   # serve a draft-inclusive blog preview
@@ -22,7 +22,7 @@ explicitly supplied. Neither command runs during a normal build or test.
 | `blog.py` | Authoring and shared command entry point |
 | `build_blog.py` | Blog pages, images, feeds and sitemap |
 | `build_portfolio.py` | Complete portfolio pages, including latest writing |
-| `build_classic.py` | Classic renderer, called by the portfolio generator |
+| `portfolio_sketches.py` | Hover sketches for project entries, called by the portfolio generator |
 | `portfolio_explore.py` | Markup for portfolio interactions and Library shelves |
 | `blog_lib.py` | Shared content model, excerpts, validation and image optimization |
 | `blog_config.py` | Active blog settings |
