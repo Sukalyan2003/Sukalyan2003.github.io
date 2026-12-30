@@ -265,7 +265,7 @@ async function main() {
  assert('map private project retains summary link',await evaluate("document.querySelector('#map-detail a').getAttribute('href')==='work/#project-premiere-assist'&&document.querySelectorAll('.map-lines .is-connected').length===2"));
  await click('[data-open-find]');
  assert('find opens and focuses input',await evaluate("document.querySelector('#find-dialog').open&&document.activeElement.id==='site-query'"));
- await cmd('Input.insertText',{text:'Premiere Assist'});
+ await cmd('Input.insertText',{text:'Video Editing Assistant'});
  assert('find includes private summary',await evaluate("document.querySelector('#find-results a').getAttribute('href')==='work/#project-premiere-assist'"));
  await evaluate("document.querySelector('#site-query').select()");await cmd('Input.insertText',{text:'zzznomatch987'});
  assert('find has an empty state',await evaluate("!document.querySelector('[data-find-empty]').hidden&&document.querySelectorAll('#find-results a').length===0"));
